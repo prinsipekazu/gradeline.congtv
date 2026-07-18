@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gradeline — Grade Ledger &amp; Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================= TOKENS ============================= */
+:root{
+  --ink:#12161F;
+  --ink-soft:#5B6472;
+  --ink-faint:#8B93A1;
+  --paper:#F3F5F8;
+  --surface:#FFFFFF;
+  --surface-sunken:#F7F8FB;
+  --line:#E1E5EB;
+  --line-strong:#CBD2DC;
+
+  --accent:#28518C;
+  --accent-strong:#1B3A66;
+  --accent-tint:#E9F0FA;
+
+  --teal:#0F6E5D;
+  --teal-tint:#E4F5F0;
+
+  --good:#1F8A5F;
+  --good-tint:#E5F6EC;
+  --warn:#B8791F;
+  --warn-tint:#FBF0DD;
+  --bad:#C0392B;
+  --bad-tint:#FBEAE7;
+
+  --radius-sm:8px;
+  --radius-md:14px;
+  --radius-lg:20px;
+
+  --shadow-sm:0 1px 2px rgba(18,22,31,0.06);
+  --shadow-md:0 6px 20px -8px rgba(18,22,31,0.18);
+  --shadow-lg:0 20px 48px -16px rgba(18,22,31,0.28);
+
+  --font-display:'Space Grotesk', 'Inter', sans-serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'IBM Plex Mono', monospace;
+
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+
+@media (prefers-color-scheme: dark){
+  :root{ }
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
+body{
+  margin:0;
+  background:
+    radial-gradient(1100px 480px at 100% -10%, #EEF3FA 0%, transparent 60%),
+    radial-gradient(900px 420px at -10% 0%, #F1F6F2 0%, transparent 55%),
+    var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{ font-family:var(--font-display); margin:0; letter-spacing:-0.01em; }
+p{ margin:0; }
+button{ font-family:inherit; }
+input,select{ font-family:inherit; }
+::selection{ background:var(--accent-tint); color:var(--accent-strong); }
+
+:focus-visible{
+  outline:2.5px solid var(--accent);
+  outline-offset:2px;
+  border-radius:6px;
+}
+
+.mono{ font-family:var(--font-mono); font-variant-numeric:tabular-nums; }
+
+/* ============================= LAYOUT ============================= */
+.app{
+  max-width:1320px;
+  margin:0 auto;
+  padding:28px 20px 80px;
+}
+
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:28px;
+  flex-wrap:wrap;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.brand-mark{
+  width:40px; height:40px;
+  border-radius:11px;
+  background:linear-gradient(155deg, var(--accent) 0%, var(--accent-strong) 100%);
+  display:flex; align-items:center; justify-content:center;
+  color:#fff; font-family:var(--font-display); font-weight:700; font-size:17px;
+  box-shadow:var(--shadow-sm);
+  flex-shrink:0;
+}
+.brand-text h1{ font-size:20px; font-weight:700; }
+.brand-text span{ font-size:12.5px; color:var(--ink-soft); }
+
+.topbar-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+
+.btn{
+  display:inline-flex; align-items:center; gap:8px;
+  border-radius:10px;
+  border:1px solid var(--line-strong);
+  background:var(--surface);
+  color:var(--ink);
+  font-size:13.5px; font-weight:600;
+  padding:10px 16px;
+  cursor:pointer;
+  transition:transform .15s var(--ease), box-shadow .15s var(--ease), background .15s var(--ease), border-color .15s var(--ease);
+  white-space:nowrap;
+}
+.btn:hover{ box-shadow:var(--shadow-sm); transform:translateY(-1px); border-color:var(--ink-faint); }
+.btn:active{ transform:translateY(0); }
+.btn-primary{
+  background:linear-gradient(155deg, var(--accent) 0%, var(--accent-strong) 100%);
+  border-color:transparent; color:#fff;
+}
+.btn-primary:hover{ box-shadow:0 10px 24px -8px rgba(27,58,102,0.55); }
+.btn-ghost{ background:transparent; border-color:transparent; color:var(--ink-soft); }
+.btn-ghost:hover{ background:var(--surface-sunken); border-color:transparent; }
+.btn-sm{ padding:7px 12px; font-size:12.5px; border-radius:8px; }
+.btn-danger-ghost{ background:transparent; border-color:transparent; color:var(--ink-faint); }
+.btn-danger-ghost:hover{ background:var(--bad-tint); color:var(--bad); }
+
+/* main grid */
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 380px;
+  gap:24px;
+  align-items:start;
+}
+@media (max-width:980px){
+  .layout{ grid-template-columns:1fr; }
+}
+
+.stack{ display:flex; flex-direction:column; gap:20px; }
+
+/* card */
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-sm);
+  overflow:hidden;
+}
+.card-head{
+  display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+  padding:20px 22px 16px;
+  border-bottom:1px solid var(--line);
+  flex-wrap:wrap;
+}
+.card-head .eyebrow{
+  font-family:var(--font-mono); font-size:11px; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--accent); font-weight:600; margin-bottom:6px; display:block;
+}
+.card-head h2{ font-size:17px; font-weight:700; }
+.card-head p{ font-size:13px; color:var(--ink-soft); margin-top:4px; max-width:56ch; }
+.card-body{ padding:20px 22px 22px; }
+
+/* ============================= STEP 1: LEC/LAB ============================= */
+.toggle-row{
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:14px 16px;
+  background:var(--surface-sunken);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  flex-wrap:wrap;
+}
+.toggle-row .label-main{ font-weight:600; font-size:14px; }
+.toggle-row .label-sub{ font-size:12.5px; color:var(--ink-soft); margin-top:2px; }
+
+.switch{
+  position:relative; width:48px; height:28px; flex-shrink:0;
+  border-radius:999px; background:var(--line-strong);
+  border:none; cursor:pointer; transition:background .2s var(--ease);
+}
+.switch::after{
+  content:''; position:absolute; top:3px; left:3px;
+  width:22px; height:22px; border-radius:50%; background:#fff;
+  box-shadow:var(--shadow-sm);
+  transition:transform .2s var(--ease);
+}
+.switch[aria-checked="true"]{ background:var(--accent); }
+.switch[aria-checked="true"]::after{ transform:translateX(20px); }
+
+.leclab-panel{
+  margin-top:16px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+@media (max-width:520px){ .leclab-panel{ grid-template-columns:1fr; } }
+
+.field{
+  display:flex; flex-direction:column; gap:6px;
+}
+.field label{ font-size:12px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; }
+.field input, .field select{
+  border:1.5px solid var(--line-strong);
+  border-radius:10px;
+  padding:10px 12px;
+  font-size:14px;
+  background:var(--surface);
+  color:var(--ink);
+  transition:border-color .15s var(--ease), box-shadow .15s var(--ease);
+  width:100%;
+}
+.field input:focus, .field select:focus{
+  outline:none; border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-tint);
+}
+
+.weight-sum-bar{
+  margin-top:12px;
+  display:flex; align-items:center; gap:10px;
+  font-size:12.5px; color:var(--ink-soft);
+}
+.weight-sum-track{
+  flex:1; height:7px; border-radius:999px; background:var(--line); overflow:hidden;
+}
+.weight-sum-fill{ height:100%; border-radius:999px; background:var(--accent); transition:width .25s var(--ease), background .25s var(--ease); }
+
+/* component tabs (lecture/lab) */
+.tabbar{
+  display:flex; gap:6px; padding:4px;
+  background:var(--surface-sunken); border:1px solid var(--line); border-radius:12px;
+  width:fit-content;
+}
+.tab-btn{
+  border:none; background:transparent; padding:8px 16px; border-radius:9px;
+  font-size:13px; font-weight:600; color:var(--ink-soft); cursor:pointer;
+  transition:background .15s var(--ease), color .15s var(--ease);
+}
+.tab-btn.active{ background:var(--surface); color:var(--accent-strong); box-shadow:var(--shadow-sm); }
+
+/* ============================= WEIGHT WARNING ============================= */
+.banner{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px 16px; border-radius:12px; font-size:13px; font-weight:600;
+  border:1px solid transparent; flex-wrap:wrap; margin-top:14px;
+  animation:slideIn .25s var(--ease);
+}
+.banner.warn{ background:var(--warn-tint); color:#8A5A14; border-color:#F0DBAE; }
+.banner.good{ background:var(--good-tint); color:#166642; border-color:#BEE7D3; }
+.banner .banner-text{ display:flex; align-items:center; gap:8px; }
+
+@keyframes slideIn{ from{ opacity:0; transform:translateY(-6px);} to{ opacity:1; transform:translateY(0);} }
+
+/* ============================= LEDGER TABLE ============================= */
+.ledger{
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  overflow:hidden;
+}
+.ledger-row{
+  border-bottom:1px solid var(--line);
+  background:var(--surface);
+}
+.ledger-row:last-child{ border-bottom:none; }
+
+.cat-head{
+  display:grid;
+  grid-template-columns:28px minmax(0,1.6fr) 96px 110px 130px 36px;
+  gap:10px;
+  align-items:center;
+  padding:12px 14px;
+  cursor:pointer;
+  transition:background .15s var(--ease);
+}
+.cat-head:hover{ background:var(--surface-sunken); }
+@media (max-width:760px){
+  .cat-head{ grid-template-columns:24px 1fr; grid-template-areas:
+     "chev name"
+     "chev weight"
+     "chev pct"
+     "chev contrib"
+     "chev del";
+     row-gap:8px;
+  }
+  .cat-head .cw{ grid-area:weight; }
+  .cat-head .cp{ grid-area:pct; }
+  .cat-head .cc{ grid-area:contrib; }
+  .cat-head .cd{ grid-area:del; justify-self:start; }
+  .cat-head .chev{ grid-area:chev; }
+  .cat-head .cn{ grid-area:name; }
+}
+
+.chev{
+  width:22px; height:22px; border:none; background:var(--surface-sunken);
+  border-radius:6px; display:flex; align-items:center; justify-content:center;
+  color:var(--ink-soft); cursor:pointer; flex-shrink:0;
+  transition:transform .2s var(--ease), background .15s var(--ease);
+}
+.cat-row.expanded .chev{ transform:rotate(90deg); background:var(--accent-tint); color:var(--accent); }
+
+.cn input{
+  border:none; background:transparent; font-weight:600; font-size:14.5px; color:var(--ink);
+  width:100%; padding:6px 8px; border-radius:8px; transition:background .15s;
+}
+.cn input:hover, .cn input:focus{ background:var(--surface-sunken); outline:none; }
+.cn .item-count{ font-size:11.5px; color:var(--ink-faint); font-weight:400; padding-left:8px; }
+
+.cw{ display:flex; align-items:center; gap:2px; }
+.cw input{
+  width:100%; text-align:right; border:1.5px solid var(--line-strong); border-radius:8px;
+  padding:6px 8px; font-size:13.5px; font-family:var(--font-mono); background:var(--surface);
+}
+.cw input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-tint); }
+.cw::after{ content:'%'; font-size:12px; color:var(--ink-faint); }
+
+.cp{
+  font-family:var(--font-mono); font-size:13.5px; font-weight:600; text-align:right; color:var(--ink-soft);
+}
+.cp .empty-dash{ color:var(--ink-faint); font-weight:400; }
+
+.cc{
+  font-family:var(--font-mono); font-size:14px; font-weight:700; text-align:right; color:var(--accent-strong);
+  display:flex; align-items:center; justify-content:flex-end; gap:8px;
+}
+.cc .pill{
+  font-size:10.5px; font-family:var(--font-body); font-weight:700; padding:2px 7px; border-radius:999px;
+  background:var(--accent-tint); color:var(--accent);
+}
+.cc.grade-good .pill{ background:var(--good-tint); color:var(--good); }
+.cc.grade-warn .pill{ background:var(--warn-tint); color:var(--warn); }
+.cc.grade-bad .pill{ background:var(--bad-tint); color:var(--bad); }
+
+.cd{ justify-self:end; }
+
+/* items sub-table */
+.items-wrap{
+  max-height:0;
+  overflow:hidden;
+  transition:max-height .3s var(--ease);
+  background:var(--surface-sunken);
+}
+.cat-row.expanded .items-wrap{ max-height:1200px; }
+.items-inner{ padding:6px 14px 16px 50px; }
+@media (max-width:760px){ .items-inner{ padding:6px 14px 16px 14px; } }
+
+.items-table{ width:100%; border-collapse:separate; border-spacing:0; }
+.items-table thead th{
+  text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+  color:var(--ink-faint); font-weight:700; padding:8px 8px; border-bottom:1px solid var(--line);
+}
+.items-table td{ padding:6px 8px; vertical-align:middle; }
+.items-table tbody tr{ transition:background .15s; border-radius:8px; }
+.items-table tbody tr:hover{ background:rgba(255,255,255,0.6); }
+
+.items-table input{
+  border:1.5px solid var(--line-strong); border-radius:8px; padding:7px 9px; font-size:13px;
+  background:var(--surface); width:100%;
+}
+.items-table input.item-name{ font-family:var(--font-body); }
+.items-table input.item-score{ font-family:var(--font-mono); text-align:right; width:90px; }
+.items-table input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-tint); }
+.items-table .score-slash{ color:var(--ink-faint); font-family:var(--font-mono); padding:0 4px; }
+.items-table .item-pct{ font-family:var(--font-mono); font-size:12.5px; color:var(--ink-soft); width:52px; text-align:right; }
+.items-table .item-del{
+  border:none; background:none; color:var(--ink-faint); cursor:pointer; padding:4px; border-radius:6px;
+  transition:color .15s, background .15s;
+}
+.items-table .item-del:hover{ background:var(--bad-tint); color:var(--bad); }
+
+.add-item-btn{
+  margin-top:8px; font-size:12.5px; font-weight:600; color:var(--accent);
+  background:none; border:1.5px dashed var(--line-strong); border-radius:9px;
+  padding:8px 14px; cursor:pointer; transition:border-color .15s, background .15s;
+  display:inline-flex; align-items:center; gap:6px;
+}
+.add-item-btn:hover{ border-color:var(--accent); background:var(--accent-tint); }
+
+.empty-items{ font-size:12.5px; color:var(--ink-faint); padding:10px 0 14px; font-style:italic; }
+
+.ledger-footer{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:14px 16px; flex-wrap:wrap;
+}
+
+/* column headers row for ledger */
+.ledger-colhead{
+  display:grid;
+  grid-template-columns:28px minmax(0,1.6fr) 96px 110px 130px 36px;
+  gap:10px;
+  padding:0 14px 8px;
+  font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-faint); font-weight:700;
+}
+.ledger-colhead span:nth-child(3){ text-align:right; }
+.ledger-colhead span:nth-child(4){ text-align:right; }
+.ledger-colhead span:nth-child(5){ text-align:right; }
+@media (max-width:760px){ .ledger-colhead{ display:none; } }
+
+/* ============================= SUMMARY SIDEBAR ============================= */
+.summary-sticky{ position:sticky; top:20px; }
+@media (max-width:980px){ .summary-sticky{ position:static; } }
+
+.gauge-wrap{
+  display:flex; flex-direction:column; align-items:center; gap:14px;
+  padding:26px 22px 22px;
+}
+.gauge{
+  width:180px; height:180px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  position:relative;
+  background:conic-gradient(var(--gauge-color,var(--accent)) calc(var(--pct,0) * 1%), var(--line) 0);
+  transition:background 1s var(--ease);
+}
+.gauge::before{
+  content:''; position:absolute; inset:14px; border-radius:50%; background:var(--surface);
+  box-shadow:inset 0 1px 3px rgba(18,22,31,0.08);
+}
+.gauge-inner{ position:relative; text-align:center; z-index:1; }
+.gauge-inner .num{ font-family:var(--font-mono); font-size:34px; font-weight:600; color:var(--ink); line-height:1; transition:color .4s var(--ease); }
+.gauge-inner .num small{ font-size:16px; color:var(--ink-faint); }
+.gauge-inner .lbl{ font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-faint); margin-top:6px; font-weight:600; }
+
+.status-pill{
+  font-size:12.5px; font-weight:700; padding:6px 14px; border-radius:999px;
+  background:var(--accent-tint); color:var(--accent); transition:background .3s, color .3s;
+}
+.status-pill.good{ background:var(--good-tint); color:var(--good); }
+.status-pill.warn{ background:var(--warn-tint); color:var(--warn); }
+.status-pill.bad{ background:var(--bad-tint); color:var(--bad); }
+
+.breakdown-list{ display:flex; flex-direction:column; gap:12px; padding:4px 22px 20px; }
+.breakdown-item{ display:flex; flex-direction:column; gap:5px; }
+.breakdown-item .bi-top{ display:flex; justify-content:space-between; font-size:12.5px; }
+.breakdown-item .bi-name{ font-weight:600; color:var(--ink); }
+.breakdown-item .bi-val{ font-family:var(--font-mono); color:var(--ink-soft); }
+.bi-track{ height:6px; border-radius:999px; background:var(--line); overflow:hidden; }
+.bi-fill{ height:100%; border-radius:999px; background:var(--accent); transition:width .5s var(--ease); }
+
+.insights{ padding:6px 22px 20px; display:flex; flex-direction:column; gap:10px; }
+.insight-row{
+  display:flex; gap:10px; align-items:flex-start; font-size:12.5px; color:var(--ink-soft);
+  background:var(--surface-sunken); padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+}
+.insight-row .dot{ width:7px; height:7px; border-radius:50%; margin-top:5px; flex-shrink:0; }
+.insight-row.strength .dot{ background:var(--good); }
+.insight-row.weak .dot{ background:var(--bad); }
+.insight-row strong{ color:var(--ink); }
+
+/* target calculator */
+.target-grid{ display:flex; flex-direction:column; gap:12px; padding:2px 22px 20px; }
+.target-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.target-result{
+  padding:12px 14px; border-radius:12px; background:var(--teal-tint); border:1px solid #C7E6DE;
+  font-size:13px; color:#0B4D40; line-height:1.5;
+}
+.target-result strong{ font-family:var(--font-mono); font-size:15px; }
+.target-result.bad{ background:var(--bad-tint); border-color:#F3CFC8; color:#7A241A; }
+.quick-targets{ display:flex; gap:8px; flex-wrap:wrap; }
+.qt-btn{
+  border:1.5px solid var(--line-strong); background:var(--surface); border-radius:999px;
+  padding:6px 13px; font-size:12.5px; font-weight:600; cursor:pointer; color:var(--ink-soft);
+  transition:all .15s var(--ease);
+}
+.qt-btn.active, .qt-btn:hover{ border-color:var(--accent); color:var(--accent); background:var(--accent-tint); }
+
+/* footer note */
+.foot-note{ text-align:center; font-size:12px; color:var(--ink-faint); margin-top:36px; }
+
+/* print-only elements */
+.print-only{ display:none; }
+
+/* ============================= PRINT ============================= */
+@media print{
+  body{ background:#fff; }
+  .topbar-actions, .btn, .chev, .item-del, .add-item-btn, .cd, .switch, .qt-btn, .tab-btn{ display:none !important; }
+  .app{ max-width:100%; padding:0; }
+  .layout{ display:block; }
+  .card{ box-shadow:none; border:1px solid #ccc; break-inside:avoid; margin-bottom:16px; }
+  .items-wrap{ max-height:none !important; }
+  .cat-row .items-wrap{ display:block !important; }
+  .print-only{ display:block; }
+  .summary-sticky{ position:static; }
+  .gauge{ background:none !important; border:3px solid var(--ink); }
+  .gauge::before{ display:none; }
+  a[href]::after{ content:''; }
+}
+
+/* small utility */
+.visually-hidden{
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+  clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+svg{ display:block; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">G</div>
+      <div class="brand-text">
+        <h1>Gradeline</h1>
+        <span>Build your grading system. See your grade update as you go.</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="resetBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        Reset
+      </button>
+      <button class="btn btn-primary" id="exportBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+        Save as PDF
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- ============ MAIN COLUMN ============ -->
+    <div class="stack">
+
+      <!-- STEP 1: subject title + lecture/lab -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <span class="eyebrow">Step 01</span>
+            <h2>Subject setup</h2>
+            <p>Name the subject and tell us whether it splits into lecture and lab grades.</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="field" style="margin-bottom:16px; max-width:420px;">
+            <label for="subjectName">Subject name</label>
+            <input type="text" id="subjectName" value="General Subject" placeholder="e.g. CS 101 — Data Structures">
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="label-main">Separate lecture and lab components?</div>
+              <div class="label-sub">Turn this on if lecture and lab are graded separately, then combined into one final grade.</div>
+            </div>
+            <button class="switch" id="lecLabSwitch" role="switch" aria-checked="false" aria-label="Toggle lecture and lab split"></button>
+          </div>
+
+          <div id="lecLabPanel" style="display:none;">
+            <div class="leclab-panel">
+              <div class="field">
+                <label for="lecWeight">Lecture weight (%)</label>
+                <input type="number" id="lecWeight" min="0" max="100" step="1" value="50">
+              </div>
+              <div class="field">
+                <label for="labWeight">Lab weight (%)</label>
+                <input type="number" id="labWeight" min="0" max="100" step="1" value="50">
+              </div>
+            </div>
+            <div class="weight-sum-bar">
+              <span class="mono" id="lecLabSumLabel">100%</span>
+              <div class="weight-sum-track"><div class="weight-sum-fill" id="lecLabSumFill" style="width:100%"></div></div>
+              <span id="lecLabSumStatus">balanced</span>
+            </div>
+
+            <div class="tabbar" id="componentTabs" style="margin-top:18px;">
+              <button class="tab-btn active" data-comp="lecture">Lecture</button>
+              <button class="tab-btn" data-comp="lab">Lab</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: category builder -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <span class="eyebrow">Step 02</span>
+            <h2 id="builderTitle">Grading breakdown</h2>
+            <p>Define your categories and their weights, then log each activity's score inside a category.</p>
+          </div>
+          <button class="btn btn-sm" id="addCategoryBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Add category
+          </button>
+        </div>
+        <div class="card-body">
+
+          <div id="weightBanner"></div>
+
+          <div style="margin-top:16px;">
+            <div class="ledger-colhead">
+              <span></span>
+              <span>Category</span>
+              <span>Weight</span>
+              <span>Average</span>
+              <span>Contribution</span>
+              <span></span>
+            </div>
+            <div class="ledger" id="ledgerBody"><!-- rows injected by JS --></div>
+          </div>
+
+          <div class="ledger-footer">
+            <span style="font-size:12.5px;color:var(--ink-faint);">Click a row to log activities and scores.</span>
+            <span class="mono" style="font-size:13px;font-weight:700;color:var(--ink-soft);" id="weightTotalLabel">Total weight: 100%</span>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ============ SUMMARY SIDEBAR ============ -->
+    <aside class="stack summary-sticky">
+
+      <section class="card">
+        <div class="gauge-wrap">
+          <div class="gauge" id="gauge" style="--pct:0;">
+            <div class="gauge-inner">
+              <div class="num" id="gaugeNum">0<small>%</small></div>
+              <div class="lbl">Final grade</div>
+            </div>
+          </div>
+          <div class="status-pill" id="statusPill">Add scores to begin</div>
+        </div>
+
+        <div class="breakdown-list" id="breakdownList"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head" style="padding:16px 20px 12px;">
+          <div>
+            <span class="eyebrow">Insight</span>
+            <h2 style="font-size:15px;">Strengths &amp; weak spots</h2>
+          </div>
+        </div>
+        <div class="insights" id="insightsList"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head" style="padding:16px 20px 12px;">
+          <div>
+            <span class="eyebrow">Planning</span>
+            <h2 style="font-size:15px;">Target grade calculator</h2>
+            <p style="margin-top:6px;">What score do you need in one category to hit a target final grade?</p>
+          </div>
+        </div>
+        <div class="target-grid">
+          <div class="quick-targets" id="quickTargets">
+            <button class="qt-btn" data-t="75">75</button>
+            <button class="qt-btn" data-t="80">80</button>
+            <button class="qt-btn" data-t="85">85</button>
+            <button class="qt-btn active" data-t="90">90</button>
+          </div>
+          <div class="target-row">
+            <div class="field">
+              <label for="targetGradeInput">Target grade (%)</label>
+              <input type="number" id="targetGradeInput" min="0" max="100" value="90">
+            </div>
+            <div class="field">
+              <label for="targetCategorySelect">Solve for</label>
+              <select id="targetCategorySelect"></select>
+            </div>
+          </div>
+          <div class="target-result" id="targetResult"></div>
+        </div>
+      </section>
+
+    </aside>
+  </div>
+
+  <p class="foot-note">Gradeline computes everything locally in your browser — nothing is uploaded or stored.</p>
+</div>
+
+<!-- print-only header -->
+<div class="print-only" id="printHeader" style="padding:20px 0;border-bottom:2px solid #000;margin-bottom:20px;">
+  <h1 style="font-size:22px;" id="printSubjectName">Subject</h1>
+  <p style="font-size:12px;color:#555;margin-top:4px;" id="printDate">Generated on —</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ======================================================================
+   STATE
+====================================================================== */
+let idCounter = 0;
+function uid(prefix){ return prefix + '_' + (++idCounter); }
+
+function makeItem(label, raw, max){
+  return { id: uid('item'), label: label, raw: raw, max: max };
+}
+function makeCategory(name, weight, items){
+  return { id: uid('cat'), name: name, weight: weight, items: items || [] };
+}
+
+function defaultCategories(){
+  return [
+    makeCategory('Class Standing', 60, [ makeItem('Quiz 1', 8, 10) ]),
+    makeCategory('Midterm Exam', 15, [ makeItem('Midterm', 27, 30) ]),
+    makeCategory('Final Exam', 25, [ makeItem('Finals', 0, 50) ]),
+  ];
+}
+
+let state = {
+  subjectName: 'General Subject',
+  hasLecLab: false,
+  lecWeight: 50,
+  labWeight: 50,
+  activeComponent: 'lecture', // used only when hasLecLab
+  components: {
+    main: { categories: defaultCategories() },
+    lecture: { categories: defaultCategories() },
+    lab: { categories: [ makeCategory('Lab Activities', 70, [ makeItem('Experiment 1', 0, 20) ]), makeCategory('Lab Exam', 30, [ makeItem('Lab Final', 0, 30) ]) ] }
+  },
+  expanded: new Set(),
+  targetGrade: 90,
+  targetCategoryId: null
+};
+
+/* ======================================================================
+   COMPUTATION
+====================================================================== */
+function currentComponentKey(){
+  return state.hasLecLab ? state.activeComponent : 'main';
+}
+function getCategories(componentKey){
+  return state.components[componentKey].categories;
+}
+
+// percent for one category based on its items (null if no scoreable items)
+function categoryPercent(cat){
+  let sumRaw = 0, sumMax = 0, counted = false;
+  cat.items.forEach(function(it){
+    const max = parseFloat(it.max);
+    const raw = parseFloat(it.raw);
+    if(!isNaN(max) && max > 0){
+      sumMax += max;
+      sumRaw += (isNaN(raw) ? 0 : raw);
+      counted = true;
+    }
+  });
+  if(!counted) return null;
+  return (sumRaw / sumMax) * 100;
+}
+
+function weightSum(componentKey){
+  return getCategories(componentKey).reduce(function(s,c){ return s + (parseFloat(c.weight) || 0); }, 0);
+}
+
+// returns {total, rows:[{cat, percent, normWeight, contribution}]}
+function componentResult(componentKey){
+  const cats = getCategories(componentKey);
+  const sumW = weightSum(componentKey);
+  const useNorm = sumW > 0 && Math.abs(sumW - 100) > 0.01;
+  const rows = cats.map(function(cat){
+    const rawWeight = parseFloat(cat.weight) || 0;
+    const normWeight = useNorm ? (sumW > 0 ? (rawWeight / sumW) * 100 : 0) : rawWeight;
+    const pct = categoryPercent(cat);
+    const contribution = pct === null ? 0 : (pct * normWeight / 100);
+    return { cat: cat, percent: pct, normWeight: normWeight, rawWeight: rawWeight, contribution: contribution };
+  });
+  const total = rows.reduce(function(s,r){ return s + r.contribution; }, 0);
+  return { total: total, rows: rows, sumWeight: sumW, normalized: useNorm };
+}
+
+function finalResult(){
+  if(!state.hasLecLab){
+    return { final: componentResult('main').total, lecture: null, lab: null };
+  }
+  const lec = componentResult('lecture');
+  const lab = componentResult('lab');
+  const lw = parseFloat(state.lecWeight) || 0;
+  const bw = parseFloat(state.labWeight) || 0;
+  const wsum = lw + bw;
+  const lecW = wsum > 0 ? lw / wsum : 0.5;
+  const labW = wsum > 0 ? bw / wsum : 0.5;
+  const final = lec.total * lecW + lab.total * labW;
+  return { final: final, lecture: lec, lab: lab, lecW: lecW*100, labW: labW*100 };
+}
+
+function normalizeWeights(componentKey){
+  const cats = getCategories(componentKey);
+  const sumW = weightSum(componentKey);
+  if(sumW <= 0) return;
+  cats.forEach(function(c){
+    c.weight = Math.round(((parseFloat(c.weight)||0) / sumW) * 10000) / 100;
+  });
+}
+
+/* ======================================================================
+   RENDER: STRUCTURE (rebuilt on structural changes)
+====================================================================== */
+const $ = function(sel){ return document.querySelector(sel); };
+const $$ = function(sel){ return document.querySelectorAll(sel); };
+
+function fmt(n, d){
+  if(n === null || n === undefined || isNaN(n)) return '—';
+  d = d === undefined ? 1 : d;
+  return n.toFixed(d);
+}
+
+function gradeBand(pct){
+  if(pct === null) return 'neutral';
+  if(pct >= 85) return 'good';
+  if(pct >= 75) return 'warn';
+  return 'bad';
+}
+
+function renderAll(){
+  renderLecLabPanel();
+  renderComponentTabs();
+  renderLedger();
+  renderSummary();
+  renderTargetOptions();
+}
+
+function renderLecLabPanel(){
+  $('#lecLabPanel').style.display = state.hasLecLab ? 'block' : 'none';
+  $('#componentTabs').style.display = state.hasLecLab ? 'flex' : 'none';
+  const lw = parseFloat(state.lecWeight)||0, bw = parseFloat(state.labWeight)||0;
+  const sum = lw + bw;
+  $('#lecLabSumLabel').textContent = sum + '%';
+  $('#lecLabSumFill').style.width = Math.min(sum,100) + '%';
+  const balanced = Math.abs(sum - 100) < 0.01;
+  $('#lecLabSumFill').style.background = balanced ? 'var(--good)' : 'var(--warn)';
+  $('#lecLabSumStatus').textContent = balanced ? 'balanced' : (sum + '% — should total 100%');
+  $('#lecLabSumStatus').style.color = balanced ? 'var(--good)' : 'var(--warn)';
+}
+
+function renderComponentTabs(){
+  $$('.tab-btn').forEach(function(btn){
+    btn.classList.toggle('active', btn.dataset.comp === state.activeComponent);
+  });
+  const compKey = currentComponentKey();
+  const label = state.hasLecLab ? (state.activeComponent === 'lecture' ? 'Lecture' : 'Lab') + ' grading breakdown' : 'Grading breakdown';
+  $('#builderTitle').textContent = label;
+}
+
+function renderLedger(){
+  const compKey = currentComponentKey();
+  const cats = getCategories(compKey);
+  const result = componentResult(compKey);
+  const body = $('#ledgerBody');
+  body.innerHTML = '';
+
+  if(cats.length === 0){
+    const empty = document.createElement('div');
+    empty.style.cssText = 'padding:28px 16px;text-align:center;color:var(--ink-faint);font-size:13px;';
+    empty.textContent = 'No categories yet. Click "Add category" to start building your grading system.';
+    body.appendChild(empty);
+  }
+
+  cats.forEach(function(cat){
+    const row = result.rows.find(function(r){ return r.cat.id === cat.id; });
+    const pct = row.percent;
+    const band = gradeBand(pct);
+    const expanded = state.expanded.has(cat.id);
+
+    const rowEl = document.createElement('div');
+    rowEl.className = 'ledger-row cat-row' + (expanded ? ' expanded' : '');
+    rowEl.dataset.catId = cat.id;
+
+    const head = document.createElement('div');
+    head.className = 'cat-head';
+    head.innerHTML =
+      '<button class="chev" data-action="toggle" aria-label="Expand category">' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
+      '</button>' +
+      '<div class="cn"><input type="text" data-field="name" value="' + escapeAttr(cat.name) + '" aria-label="Category name"><span class="item-count">' + cat.items.length + ' item' + (cat.items.length===1?'':'s') + '</span></div>' +
+      '<div class="cw"><input type="number" data-field="weight" value="' + cat.weight + '" min="0" max="100" step="0.5" aria-label="Category weight percent"></div>' +
+      '<div class="cp" data-computed="cat-percent">' + (pct===null ? '<span class="empty-dash">—</span>' : fmt(pct) + '%') + '</div>' +
+      '<div class="cc grade-' + band + '" data-computed="cat-contribution"><span class="pill">' + (pct===null? '·' : fmt(row.normWeight,0)+'% wt') + '</span>' + fmt(row.contribution) + '%</div>' +
+      '<button class="cd btn-danger-ghost btn-sm" data-action="removeCat" aria-label="Remove category" style="border:none;padding:6px;border-radius:8px;">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>' +
+      '</button>';
+
+    const itemsWrap = document.createElement('div');
+    itemsWrap.className = 'items-wrap';
+    itemsWrap.appendChild(buildItemsTable(cat));
+
+    rowEl.appendChild(head);
+    rowEl.appendChild(itemsWrap);
+    body.appendChild(rowEl);
+  });
+
+  $('#weightTotalLabel').textContent = 'Total weight: ' + fmt(result.sumWeight,1) + '%';
+  renderWeightBanner(result);
+}
+
+function buildItemsTable(cat){
+  const wrap = document.createElement('div');
+  wrap.className = 'items-inner';
+
+  if(cat.items.length === 0){
+    const p = document.createElement('div');
+    p.className = 'empty-items';
+    p.textContent = 'No activities logged yet.';
+    wrap.appendChild(p);
+  } else {
+    const table = document.createElement('table');
+    table.className = 'items-table';
+    table.innerHTML =
+      '<thead><tr><th style="width:40%">Activity</th><th>Score</th><th></th><th>Out of</th><th style="text-align:right;">%</th><th></th></tr></thead>';
+    const tbody = document.createElement('tbody');
+    cat.items.forEach(function(it){
+      const raw = parseFloat(it.raw), max = parseFloat(it.max);
+      const p = (!isNaN(max) && max>0) ? (( isNaN(raw)?0:raw) / max * 100) : null;
+      const tr = document.createElement('tr');
+      tr.dataset.itemId = it.id;
+      tr.innerHTML =
+        '<td><input type="text" class="item-name" data-field="label" value="' + escapeAttr(it.label) + '" aria-label="Activity name"></td>' +
+        '<td><input type="number" class="item-score" data-field="raw" value="' + it.raw + '" min="0" step="0.5" aria-label="Raw score"></td>' +
+        '<td class="score-slash">/</td>' +
+        '<td><input type="number" class="item-score" data-field="max" value="' + it.max + '" min="0" step="0.5" aria-label="Perfect score"></td>' +
+        '<td class="item-pct" data-computed="item-percent">' + (p===null ? '—' : fmt(p,0)+'%') + '</td>' +
+        '<td><button class="item-del" data-action="removeItem" aria-label="Remove activity"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></td>';
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+  }
+
+  const addBtn = document.createElement('button');
+  addBtn.className = 'add-item-btn';
+  addBtn.dataset.action = 'addItem';
+  addBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add activity';
+  wrap.appendChild(addBtn);
+
+  return wrap;
+}
+
+function renderWeightBanner(result){
+  const el = $('#weightBanner');
+  const sum = result.sumWeight;
+  el.innerHTML = '';
+  if(getCategories(currentComponentKey()).length === 0) return;
+  if(Math.abs(sum - 100) < 0.01){
+    const b = document.createElement('div');
+    b.className = 'banner good';
+    b.innerHTML = '<span class="banner-text">✓ Category weights total exactly 100%.</span>';
+    el.appendChild(b);
+  } else {
+    const b = document.createElement('div');
+    b.className = 'banner warn';
+    b.innerHTML = '<span class="banner-text">⚠ Weights total ' + fmt(sum,1) + '%, not 100%. Contributions below are auto-normalized so your grade still adds up correctly.</span>' +
+      '<button class="btn btn-sm" id="normalizeBtn" style="background:#fff;">Set weights to sum to 100%</button>';
+    el.appendChild(b);
+  }
+}
+
+function escapeAttr(str){
+  return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+/* ======================================================================
+   RENDER: SUMMARY
+====================================================================== */
+function renderSummary(){
+  const fr = finalResult();
+  const finalPct = Math.max(0, Math.min(100, fr.final));
+  const band = gradeBand(fr.final);
+  const color = band === 'good' ? 'var(--good)' : band === 'warn' ? 'var(--warn)' : 'var(--bad)';
+
+  $('#gauge').style.setProperty('--pct', finalPct);
+  $('#gauge').style.setProperty('--gauge-color', color);
+  $('#gaugeNum').innerHTML = fmt(fr.final) + '<small>%</small>';
+
+  const pill = $('#statusPill');
+  pill.className = 'status-pill ' + band;
+  pill.textContent = band === 'good' ? 'On track — strong standing' : band === 'warn' ? 'Passing, but room to grow' : 'Needs attention';
+
+  // breakdown list
+  const list = $('#breakdownList');
+  list.innerHTML = '';
+  function addBreakdownRows(result, prefix){
+    result.rows.forEach(function(r){
+      const row = document.createElement('div');
+      row.className = 'breakdown-item';
+      const w = r.percent === null ? 0 : Math.max(0, Math.min(100, r.percent));
+      row.innerHTML =
+        '<div class="bi-top"><span class="bi-name">' + (prefix?prefix+' · ':'') + escapeAttr(r.cat.name) + '</span><span class="bi-val mono">' + (r.percent===null?'—':fmt(r.percent)+'%') + ' · ' + fmt(r.contribution) + 'pt</span></div>' +
+        '<div class="bi-track"><div class="bi-fill" style="width:' + w + '%; background:' + (gradeBand(r.percent)==='good'?'var(--good)':gradeBand(r.percent)==='warn'?'var(--warn)':gradeBand(r.percent)==='bad'?'var(--bad)':'var(--line-strong)') + '"></div></div>';
+      list.appendChild(row);
+    });
+  }
+  if(state.hasLecLab){
+    addBreakdownRows(fr.lecture, 'Lecture');
+    addBreakdownRows(fr.lab, 'Lab');
+  } else {
+    addBreakdownRows(componentResult('main'), '');
+  }
+
+  renderInsights(fr);
+}
+
+function renderInsights(fr){
+  const el = $('#insightsList');
+  el.innerHTML = '';
+  let allRows = [];
+  if(state.hasLecLab){
+    allRows = fr.lecture.rows.map(function(r){ return Object.assign({}, r, {label:'Lecture · '+r.cat.name}); })
+      .concat(fr.lab.rows.map(function(r){ return Object.assign({}, r, {label:'Lab · '+r.cat.name}); }));
+  } else {
+    allRows = componentResult('main').rows.map(function(r){ return Object.assign({}, r, {label:r.cat.name}); });
+  }
+  const scored = allRows.filter(function(r){ return r.percent !== null; });
+  if(scored.length === 0){
+    el.innerHTML = '<div class="insight-row"><span class="dot" style="background:var(--ink-faint)"></span><span>Log a few scores to see your strongest and weakest categories here.</span></div>';
+    return;
+  }
+  const sorted = scored.slice().sort(function(a,b){ return b.percent - a.percent; });
+  const best = sorted[0];
+  const worst = sorted[sorted.length-1];
+
+  const bestRow = document.createElement('div');
+  bestRow.className = 'insight-row strength';
+  bestRow.innerHTML = '<span class="dot"></span><span><strong>' + escapeAttr(best.label) + '</strong> is your strongest category at ' + fmt(best.percent) + '%.</span>';
+  el.appendChild(bestRow);
+
+  if(worst.cat.id !== best.cat.id){
+    const worstRow = document.createElement('div');
+    worstRow.className = 'insight-row weak';
+    worstRow.innerHTML = '<span class="dot"></span><span><strong>' + escapeAttr(worst.label) + '</strong> is pulling your grade down at ' + fmt(worst.percent) + '%. It carries ' + fmt(worst.normWeight,0) + '% weight.</span>';
+    el.appendChild(worstRow);
+  }
+
+  const unscored = allRows.filter(function(r){ return r.percent === null; });
+  if(unscored.length > 0){
+    const row = document.createElement('div');
+    row.className = 'insight-row';
+    row.innerHTML = '<span class="dot" style="background:var(--accent)"></span><span><strong>' + unscored.length + ' categor' + (unscored.length===1?'y':'ies') + '</strong> still ha' + (unscored.length===1?'s':'ve') + ' no scores logged.</span>';
+    el.appendChild(row);
+  }
+}
+
+/* ======================================================================
+   TARGET GRADE CALCULATOR
+====================================================================== */
+function renderTargetOptions(){
+  const sel = $('#targetCategorySelect');
+  const prevVal = state.targetCategoryId;
+  sel.innerHTML = '';
+  let options = [];
+  if(state.hasLecLab){
+    getCategories('lecture').forEach(function(c){ options.push({id:c.id, label:'Lecture · '+c.name, comp:'lecture'}); });
+    getCategories('lab').forEach(function(c){ options.push({id:c.id, label:'Lab · '+c.name, comp:'lab'}); });
+  } else {
+    getCategories('main').forEach(function(c){ options.push({id:c.id, label:c.name, comp:'main'}); });
+  }
+  options.forEach(function(o){
+    const opt = document.createElement('option');
+    opt.value = o.id; opt.textContent = o.label;
+    sel.appendChild(opt);
+  });
+  if(options.length === 0){ sel.innerHTML = '<option value="">No categories</option>'; }
+  else if(!options.find(function(o){ return o.id === prevVal; })){
+    state.targetCategoryId = options[0].id;
+  }
+  sel.value = state.targetCategoryId || '';
+  computeTarget();
+}
+
+function computeTarget(){
+  const targetEl = $('#targetResult');
+  const target = parseFloat(state.targetGrade);
+  if(isNaN(target)){ targetEl.innerHTML = 'Enter a valid target grade.'; return; }
+
+  let compKey, catId = state.targetCategoryId;
+  if(state.hasLecLab){
+    const inLec = getCategories('lecture').some(function(c){ return c.id === catId; });
+    compKey = inLec ? 'lecture' : 'lab';
+  } else {
+    compKey = 'main';
+  }
+  const result = componentResult(compKey);
+  const row = result.rows.find(function(r){ return r.cat.id === catId; });
+  if(!row){ targetEl.innerHTML = 'Add a category first.'; return; }
+
+  const otherContribution = result.total - row.contribution;
+  let neededComponentTotal;
+  if(state.hasLecLab){
+    const fr = finalResult();
+    const compWeightInFinal = compKey === 'lecture' ? fr.lecW/100 : fr.labW/100;
+    const otherComponentContribution = compKey === 'lecture' ? (fr.lab.total * fr.labW/100) : (fr.lecture.total * fr.lecW/100);
+    if(compWeightInFinal <= 0){ targetEl.innerHTML = 'Set a non-zero weight for this component first.'; return; }
+    neededComponentTotal = (target - otherComponentContribution) / compWeightInFinal;
+  } else {
+    neededComponentTotal = target;
+  }
+
+  const neededCatContribution = neededComponentTotal - otherContribution;
+  if(row.normWeight <= 0){
+    targetEl.innerHTML = 'This category has 0% weight, so it can\'t change your grade.';
+    targetEl.className = 'target-result bad';
+    return;
+  }
+  const neededPercent = neededCatContribution / (row.normWeight/100);
+
+  let msg, cls = 'target-result';
+  const catName = escapeAttr(row.cat.name);
+  if(neededPercent <= 0){
+    msg = 'You\'ve already secured this target — <strong>' + catName + '</strong> can score as low as 0% and you\'ll still reach ' + fmt(target,0) + '%.';
+  } else if(neededPercent > 100){
+    msg = 'Not reachable through <strong>' + catName + '</strong> alone — it would require ' + fmt(neededPercent) + '%, above the 100% maximum. Consider raising scores elsewhere too.';
+    cls += ' bad';
+  } else {
+    msg = 'You need <strong>' + fmt(neededPercent) + '%</strong> in <strong>' + catName + '</strong> to reach a final grade of ' + fmt(target,0) + '%.';
+  }
+  targetEl.innerHTML = msg;
+  targetEl.className = cls;
+}
+
+/* ======================================================================
+   EVENT WIRING
+====================================================================== */
+function init(){
+  // subject name
+  $('#subjectName').addEventListener('input', function(e){ state.subjectName = e.target.value; });
+
+  // lec/lab switch
+  const swBtn = $('#lecLabSwitch');
+  swBtn.addEventListener('click', function(){
+    state.hasLecLab = !state.hasLecLab;
+    swBtn.setAttribute('aria-checked', state.hasLecLab);
+    if(state.hasLecLab) state.activeComponent = 'lecture';
+    renderAll();
+  });
+
+  $('#lecWeight').addEventListener('input', function(e){ state.lecWeight = e.target.value; renderLecLabPanel(); renderSummary(); renderTargetOptions(); });
+  $('#labWeight').addEventListener('input', function(e){ state.labWeight = e.target.value; renderLecLabPanel(); renderSummary(); renderTargetOptions(); });
+
+  // component tabs
+  $('#componentTabs').addEventListener('click', function(e){
+    const btn = e.target.closest('.tab-btn');
+    if(!btn) return;
+    state.activeComponent = btn.dataset.comp;
+    renderComponentTabs();
+    renderLedger();
+  });
+
+  // add category
+  $('#addCategoryBtn').addEventListener('click', function(){
+    const compKey = currentComponentKey();
+    const cats = getCategories(compKey);
+    const newCat = makeCategory('New Category', 0, []);
+    cats.push(newCat);
+    state.expanded.add(newCat.id);
+    renderLedger(); renderSummary(); renderTargetOptions();
+  });
+
+  // reset
+  $('#resetBtn').addEventListener('click', function(){
+    if(!confirm('Reset all grading data to the starting template?')) return;
+    state = {
+      subjectName: 'General Subject', hasLecLab: false, lecWeight: 50, labWeight: 50,
+      activeComponent: 'lecture',
+      components: {
+        main: { categories: defaultCategories() },
+        lecture: { categories: defaultCategories() },
+        lab: { categories: [ makeCategory('Lab Activities', 70, [ makeItem('Experiment 1', 0, 20) ]), makeCategory('Lab Exam', 30, [ makeItem('Lab Final', 0, 30) ]) ] }
+      },
+      expanded: new Set(), targetGrade: 90, targetCategoryId: null
+    };
+    $('#subjectName').value = state.subjectName;
+    $('#lecWeight').value = state.lecWeight;
+    $('#labWeight').value = state.labWeight;
+    $('#lecLabSwitch').setAttribute('aria-checked', 'false');
+    $('#targetGradeInput').value = 90;
+    renderAll();
+  });
+
+  // export
+  $('#exportBtn').addEventListener('click', function(){
+    $('#printSubjectName').textContent = state.subjectName || 'Untitled Subject';
+    const now = new Date();
+    $('#printDate').textContent = 'Generated on ' + now.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}) + ' at ' + now.toLocaleTimeString();
+    state.expanded = new Set([].concat(
+      getCategories('main').map(function(c){return c.id;}),
+      getCategories('lecture').map(function(c){return c.id;}),
+      getCategories('lab').map(function(c){return c.id;})
+    ));
+    renderLedger();
+    window.print();
+  });
+
+  // target calculator
+  $('#targetGradeInput').addEventListener('input', function(e){
+    state.targetGrade = e.target.value;
+    $$('.qt-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.t === e.target.value); });
+    computeTarget();
+  });
+  $('#targetCategorySelect').addEventListener('change', function(e){
+    state.targetCategoryId = e.target.value;
+    computeTarget();
+  });
+  $('#quickTargets').addEventListener('click', function(e){
+    const btn = e.target.closest('.qt-btn');
+    if(!btn) return;
+    state.targetGrade = btn.dataset.t;
+    $('#targetGradeInput').value = btn.dataset.t;
+    $$('.qt-btn').forEach(function(b){ b.classList.toggle('active', b===btn); });
+    computeTarget();
+  });
+
+  // delegated events for ledger (category + item level)
+  $('#ledgerBody').addEventListener('click', function(e){
+    const catRow = e.target.closest('.cat-row');
+    if(!catRow) return;
+    const catId = catRow.dataset.catId;
+    const compKey = currentComponentKey();
+    const cats = getCategories(compKey);
+    const cat = cats.find(function(c){ return c.id === catId; });
+
+    const toggleBtn = e.target.closest('[data-action="toggle"]');
+    const removeCatBtn = e.target.closest('[data-action="removeCat"]');
+    const addItemBtn = e.target.closest('[data-action="addItem"]');
+    const removeItemBtn = e.target.closest('[data-action="removeItem"]');
+
+    if(toggleBtn){
+      if(state.expanded.has(catId)) state.expanded.delete(catId); else state.expanded.add(catId);
+      catRow.classList.toggle('expanded');
+      return;
+    }
+    if(removeCatBtn){
+      e.stopPropagation();
+      const idx = cats.indexOf(cat);
+      if(idx > -1) cats.splice(idx,1);
+      state.expanded.delete(catId);
+      renderLedger(); renderSummary(); renderTargetOptions();
+      return;
+    }
+    if(addItemBtn){
+      e.stopPropagation();
+      cat.items.push(makeItem('New activity', 0, 100));
+      renderLedger(); renderSummary(); renderTargetOptions();
+      return;
+    }
+    if(removeItemBtn){
+      e.stopPropagation();
+      const itemRow = e.target.closest('tr');
+      const itemId = itemRow.dataset.itemId;
+      const idx = cat.items.findIndex(function(it){ return it.id === itemId; });
+      if(idx>-1) cat.items.splice(idx,1);
+      renderLedger(); renderSummary(); renderTargetOptions();
+      return;
+    }
+    // clicking name/weight inputs shouldn't toggle row; clicking elsewhere on head should
+    if(e.target.closest('.cn') || e.target.closest('.cw')) return;
+    if(e.target.closest('.cat-head') && !e.target.closest('.items-wrap')){
+      if(state.expanded.has(catId)) state.expanded.delete(catId); else state.expanded.add(catId);
+      catRow.classList.toggle('expanded');
+    }
+  });
+
+  // input events (live, non-structural)
+  $('#ledgerBody').addEventListener('input', function(e){
+    const catRow = e.target.closest('.cat-row');
+    if(!catRow) return;
+    const catId = catRow.dataset.catId;
+    const compKey = currentComponentKey();
+    const cat = getCategories(compKey).find(function(c){ return c.id === catId; });
+    if(!cat) return;
+
+    const field = e.target.dataset.field;
+    if(field === 'name'){ cat.name = e.target.value; renderSummary(); renderTargetOptions(); return; }
+    if(field === 'weight'){ cat.weight = e.target.value; liveUpdateLedger(); return; }
+
+    const itemRow = e.target.closest('tr');
+    if(itemRow){
+      const itemId = itemRow.dataset.itemId;
+      const item = cat.items.find(function(it){ return it.id === itemId; });
+      if(!item) return;
+      if(field === 'label') item.label = e.target.value;
+      if(field === 'raw') item.raw = e.target.value;
+      if(field === 'max') item.max = e.target.value;
+      liveUpdateLedger();
+    }
+  });
+
+  // banner normalize button (delegated since it's re-rendered)
+  $('#weightBanner').addEventListener('click', function(e){
+    if(e.target.id === 'normalizeBtn'){
+      normalizeWeights(currentComponentKey());
+      renderLedger(); renderSummary(); renderTargetOptions();
+    }
+  });
+
+  renderAll();
+}
+
+// lightweight recompute for text/number inputs so we don't destroy focus
+function liveUpdateLedger(){
+  const compKey = currentComponentKey();
+  const result = componentResult(compKey);
+
+  result.rows.forEach(function(r){
+    const rowEl = document.querySelector('.cat-row[data-cat-id="' + r.cat.id + '"]');
+    if(!rowEl) return;
+    const pctEl = rowEl.querySelector('[data-computed="cat-percent"]');
+    const ccEl = rowEl.querySelector('[data-computed="cat-contribution"]');
+    if(pctEl) pctEl.innerHTML = r.percent===null ? '<span class="empty-dash">—</span>' : fmt(r.percent) + '%';
+    if(ccEl){
+      const band = gradeBand(r.percent);
+      ccEl.className = 'cc grade-' + band;
+      ccEl.innerHTML = '<span class="pill">' + (r.percent===null? '·' : fmt(r.normWeight,0)+'% wt') + '</span>' + fmt(r.contribution) + '%';
+    }
+    // item percents
+    r.cat.items.forEach(function(it){
+      const tr = rowEl.querySelector('tr[data-item-id="' + it.id + '"]');
+      if(!tr) return;
+      const raw = parseFloat(it.raw), max = parseFloat(it.max);
+      const p = (!isNaN(max) && max>0) ? ((isNaN(raw)?0:raw)/max*100) : null;
+      const cell = tr.querySelector('[data-computed="item-percent"]');
+      if(cell) cell.textContent = p===null ? '—' : fmt(p,0)+'%';
+    });
+  });
+
+  $('#weightTotalLabel').textContent = 'Total weight: ' + fmt(result.sumWeight,1) + '%';
+  renderWeightBanner(result);
+  renderSummary();
+  renderTargetOptions();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
